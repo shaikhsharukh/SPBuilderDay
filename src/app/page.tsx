@@ -255,7 +255,8 @@ export default function HomePage() {
       const safeHandle = handleRef.current.trim() || makeRandomHandle();
       setHandle(safeHandle);
 
-      const client = new RealtimeRoomClient(code, clientId, safeHandle, {
+      try {
+        const client = new RealtimeRoomClient(code, clientId, safeHandle, {
         onParticipantsChanged: (list, slot) => {
           setParticipants(list);
           if (slot) setMySlot(slot);
@@ -370,17 +371,17 @@ export default function HomePage() {
         },
       });
 
-      roomClientRef.current = client;
-      setRoomCode(code);
-      setIsReady(false);
-      setIsWarmup(false);
-      setLifecycle('fighter_select');
+        roomClientRef.current = client;
+        setRoomCode(code);
+        setIsReady(false);
+        setIsWarmup(false);
+        setLifecycle('fighter_select');
 
-      try {
         await client.connect();
         if (client.wasRejectedAsFull()) return;
         await client.updateFighterSelection(selectedFighterRef.current, false);
       } catch (err) {
+        roomClientRef.current = null;
         setLifecycle('lobby');
         setStatusError(
           err instanceof Error ? err.message : 'Unable to connect to Supabase Realtime room.',
@@ -622,21 +623,29 @@ export default function HomePage() {
     setHandle(safeHandle);
     setIsQuickMatching(true);
 
-    const qm = new QuickMatchClient(
-      clientId,
-      safeHandle,
-      (matchedCode) => {
-        setIsQuickMatching(false);
-        quickMatchRef.current = null;
-        void joinRoomByCode(matchedCode);
-      },
-      (err) => {
-        setIsQuickMatching(false);
-        setStatusError(err);
-      },
-    );
-    quickMatchRef.current = qm;
-    await qm.start();
+    try {
+      const qm = new QuickMatchClient(
+        clientId,
+        safeHandle,
+        (matchedCode) => {
+          setIsQuickMatching(false);
+          quickMatchRef.current = null;
+          void joinRoomByCode(matchedCode);
+        },
+        (err) => {
+          setIsQuickMatching(false);
+          setStatusError(err);
+        },
+      );
+      quickMatchRef.current = qm;
+      await qm.start();
+    } catch (err) {
+      quickMatchRef.current = null;
+      setIsQuickMatching(false);
+      setStatusError(
+        err instanceof Error ? err.message : 'Unable to start Quick Match.',
+      );
+    }
   };
 
   const handleCancelQuickMatch = async () => {
