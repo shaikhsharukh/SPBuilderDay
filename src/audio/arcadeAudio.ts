@@ -1,10 +1,8 @@
-import { FIGHTERS } from '@/game/fighters';
 import type { CombatEvent, FighterId } from '@/game/types';
 
 class ArcadeAudioEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
-  private lastSpokenAt = 0;
 
   isMuted(): boolean {
     return this.muted;
@@ -12,9 +10,6 @@ class ArcadeAudioEngine {
 
   setMuted(value: boolean): void {
     this.muted = value;
-    if (value && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
   }
 
   private ensureContext(): AudioContext | null {
@@ -42,11 +37,12 @@ class ArcadeAudioEngine {
     durationSec: number,
     type: OscillatorType,
     gainVal = 0.16,
+    delaySec = 0,
   ): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + delaySec;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = type;
@@ -89,12 +85,26 @@ class ArcadeAudioEngine {
 
   playRoundBell(): void {
     this.tone(880, 880, 0.18, 'sine', 0.16);
-    setTimeout(() => this.tone(1174, 1174, 0.26, 'sine', 0.18), 110);
+    this.tone(1174, 1174, 0.26, 'sine', 0.18, 0.11);
   }
 
-  playRoastCue(): void {
-    this.tone(540, 820, 0.09, 'triangle', 0.14);
-    setTimeout(() => this.tone(780, 1080, 0.11, 'triangle', 0.13), 75);
+  /**
+   * Expressive arcade soundboard stings (zero robotic TTS!) tuned per fighter personality.
+   */
+  playRoastCue(fighterId: FighterId): void {
+    if (fighterId === 'ah-beng') {
+      // Cheeky fast arcade airhorn / rave chirp
+      this.tone(587, 784, 0.08, 'sawtooth', 0.12, 0);
+      this.tone(784, 1174, 0.12, 'triangle', 0.14, 0.07);
+    } else if (fighterId === 'makcik-thunder') {
+      // Heavy dramatic brass-like slap sting
+      this.tone(260, 390, 0.09, 'sawtooth', 0.15, 0);
+      this.tone(390, 520, 0.14, 'square', 0.12, 0.08);
+    } else {
+      // Classic Neo-Geo hype chime
+      this.tone(440, 659, 0.08, 'triangle', 0.14, 0);
+      this.tone(659, 988, 0.13, 'triangle', 0.14, 0.07);
+    }
   }
 
   playCombatEvent(ev: CombatEvent): void {
@@ -125,33 +135,8 @@ class ArcadeAudioEngine {
     }
   }
 
-  speakSinglish(text: string, fighterId: FighterId): void {
-    this.playRoastCue();
-    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-
-    const now = Date.now();
-    if (now - this.lastSpokenAt < 500) return;
-    this.lastSpokenAt = now;
-
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      const profile = FIGHTERS[fighterId];
-      utter.pitch = profile.voicePitch;
-      utter.rate = profile.voiceRate;
-      utter.volume = 0.85;
-
-      const voices = window.speechSynthesis.getVoices();
-      const preferred =
-        voices.find((v) => v.lang.toLowerCase().includes('en-sg')) ??
-        voices.find((v) => v.lang.toLowerCase().includes('en-gb')) ??
-        voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-      if (preferred) utter.voice = preferred;
-
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // Ignore speech synthesis errors on restricted browsers
-    }
+  speakSinglish(_text: string, fighterId: FighterId): void {
+    this.playRoastCue(fighterId);
   }
 }
 

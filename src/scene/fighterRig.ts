@@ -13,7 +13,7 @@ export interface FighterRigHandle {
   rightLeg: THREE.Group;
   blockShield: THREE.Mesh;
   auraRing: THREE.Mesh;
-  scarf: THREE.Mesh;
+  scarf: THREE.Group;
   flashMaterials: THREE.MeshStandardMaterial[];
   updateFromSim: (sim: FighterSimState, time: number) => void;
   setConfig: (fighterId: FighterId, useMirror: boolean) => void;
@@ -39,13 +39,19 @@ export function createFighterRig(
     return mirror ? profile.mirrorPalette : profile.primaryPalette;
   };
 
-  const makeMat = (colorHex: string, emissiveHex = '#000000', emissiveInt = 0) => {
+  const makeMat = (
+    colorHex: string,
+    emissiveHex = '#000000',
+    emissiveInt = 0,
+    roughness = 0.28,
+    metalness = 0.38,
+  ) => {
     const mat = new THREE.MeshStandardMaterial({
       color: colorHex,
       emissive: emissiveHex,
       emissiveIntensity: emissiveInt,
-      roughness: 0.35,
-      metalness: 0.25,
+      roughness,
+      metalness,
     });
     flashMaterials.push(mat);
     disposables.push(mat);
@@ -53,103 +59,156 @@ export function createFighterRig(
   };
 
   let pal = getPal();
-  const primaryMat = makeMat(pal.primary, pal.primary, 0.2);
-  const secondaryMat = makeMat(pal.secondary);
-  const accentMat = makeMat(pal.accent, pal.accent, 0.9);
-  const skinMat = makeMat(pal.skin);
-  const hairMat = makeMat(pal.hair);
-  const auraMat = makeMat(pal.aura, pal.aura, 1.8);
+  const primaryMat = makeMat(pal.primary, pal.primary, 0.22, 0.3, 0.45);
+  const secondaryMat = makeMat(pal.secondary, '#000000', 0, 0.4, 0.55);
+  const accentMat = makeMat(pal.accent, pal.accent, 1.4, 0.2, 0.7);
+  const skinMat = makeMat(pal.skin, '#000000', 0, 0.55, 0.08);
+  const hairMat = makeMat(pal.hair, '#000000', 0, 0.35, 0.25);
+  const auraMat = makeMat(pal.aura, pal.aura, 2.2, 0.15, 0.7);
 
-  // Ground Aura Ring
-  const auraGeo = new THREE.RingGeometry(0.55, 0.72, 32);
+  // Dual Glowing Ground Aura Rings
+  const auraGeo = new THREE.RingGeometry(0.62, 0.78, 40);
+  const innerRingGeo = new THREE.TorusGeometry(0.48, 0.03, 10, 32);
   const auraMeshMat = new THREE.MeshBasicMaterial({
     color: pal.aura,
     side: THREE.DoubleSide,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.72,
   });
   const auraRing = new THREE.Mesh(auraGeo, auraMeshMat);
   auraRing.rotation.x = -Math.PI / 2;
   auraRing.position.y = 0.03;
-  root.add(auraRing);
-  disposables.push(auraGeo, auraMeshMat);
 
-  // Pelvis / Belt
-  const pelvisGeo = new THREE.BoxGeometry(0.58, 0.26, 0.38);
+  const innerRing = new THREE.Mesh(innerRingGeo, auraMat);
+  innerRing.rotation.x = Math.PI / 2;
+  innerRing.position.y = 0.05;
+  root.add(auraRing, innerRing);
+  disposables.push(auraGeo, innerRingGeo, auraMeshMat);
+
+  // Sculpted Martial Waist / Belt
+  const pelvisGeo = new THREE.CylinderGeometry(0.28, 0.24, 0.24, 16);
+  const beltGeo = new THREE.TorusGeometry(0.27, 0.045, 10, 24);
   const pelvis = new THREE.Mesh(pelvisGeo, secondaryMat);
-  pelvis.position.y = 0.88;
-  bodyPivot.add(pelvis);
-  disposables.push(pelvisGeo);
+  pelvis.position.y = 0.92;
+  const belt = new THREE.Mesh(beltGeo, accentMat);
+  belt.rotation.x = Math.PI / 2;
+  belt.position.y = 0.98;
+  bodyPivot.add(pelvis, belt);
+  disposables.push(pelvisGeo, beltGeo);
 
-  // Torso Group
+  // Torso Group (Tapered Heroic V-Shape Chest + Armored Pauldrons)
   const torso = new THREE.Group();
-  torso.position.set(0, 1.0, 0);
+  torso.position.set(0, 1.02, 0);
   bodyPivot.add(torso);
 
-  const chestGeo = new THREE.BoxGeometry(0.68, 0.64, 0.42);
+  const chestGeo = new THREE.CylinderGeometry(0.36, 0.24, 0.62, 18);
   const chest = new THREE.Mesh(chestGeo, primaryMat);
-  chest.position.y = 0.34;
+  chest.scale.set(1.12, 1, 0.78);
+  chest.position.y = 0.32;
   torso.add(chest);
   disposables.push(chestGeo);
 
-  // Glowing chest emblem
-  const emblemGeo = new THREE.BoxGeometry(0.32, 0.16, 0.45);
-  const emblem = new THREE.Mesh(emblemGeo, accentMat);
-  emblem.position.set(0, 0.4, 0);
-  torso.add(emblem);
-  disposables.push(emblemGeo);
+  // Glowing Reactor Core on Chest
+  const coreGeo = new THREE.TorusGeometry(0.11, 0.03, 10, 24);
+  const core = new THREE.Mesh(coreGeo, accentMat);
+  core.position.set(0, 0.4, 0.27);
+  torso.add(core);
+  disposables.push(coreGeo);
 
-  // Trailing Kopitiam Scarf / Jacket Collar
-  const scarfGeo = new THREE.BoxGeometry(0.24, 0.62, 0.1);
-  const scarf = new THREE.Mesh(scarfGeo, accentMat);
-  scarf.position.set(-0.18, 0.35, -0.25);
+  // Sculpted Shoulder Pauldrons
+  const pauldronGeo = new THREE.SphereGeometry(0.18, 14, 12);
+  const leftPauldron = new THREE.Mesh(pauldronGeo, accentMat);
+  leftPauldron.scale.set(1.25, 0.8, 1.0);
+  leftPauldron.position.set(-0.42, 0.57, 0);
+  const rightPauldron = new THREE.Mesh(pauldronGeo, accentMat);
+  rightPauldron.scale.set(1.25, 0.8, 1.0);
+  rightPauldron.position.set(0.42, 0.57, 0);
+  torso.add(leftPauldron, rightPauldron);
+  disposables.push(pauldronGeo);
+
+  // Multi-Segment Flowing Scarf / Cyber Ribbon
+  const scarf = new THREE.Group();
+  scarf.position.set(-0.1, 0.56, -0.22);
+  const scarfSegGeo = new THREE.CapsuleGeometry(0.06, 0.28, 6, 10);
+  const scarf1 = new THREE.Mesh(scarfSegGeo, accentMat);
+  scarf1.position.set(0, -0.18, -0.08);
+  scarf1.rotation.x = 0.45;
+  const scarf2 = new THREE.Mesh(scarfSegGeo, auraMat);
+  scarf2.position.set(0.05, -0.4, -0.22);
+  scarf2.rotation.x = 0.75;
+  scarf.add(scarf1, scarf2);
   torso.add(scarf);
-  disposables.push(scarfGeo);
+  disposables.push(scarfSegGeo);
 
-  // Head Group
+  // Sculpted Head + Curved Visor + Fighter Hair/Crest
   const head = new THREE.Group();
-  head.position.set(0, 0.78, 0);
+  head.position.set(0, 0.74, 0);
   torso.add(head);
 
-  const skullGeo = new THREE.BoxGeometry(0.42, 0.42, 0.42);
+  const neckGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.14, 12);
+  const neck = new THREE.Mesh(neckGeo, skinMat);
+  neck.position.y = 0.02;
+  head.add(neck);
+
+  const skullGeo = new THREE.SphereGeometry(0.22, 18, 16);
   const skull = new THREE.Mesh(skullGeo, skinMat);
-  skull.position.y = 0.21;
+  skull.scale.set(0.95, 1.08, 1.0);
+  skull.position.y = 0.22;
   head.add(skull);
-  disposables.push(skullGeo);
 
-  // Visor / Sunglasses / Eyes
-  const visorGeo = new THREE.BoxGeometry(0.45, 0.12, 0.22);
+  // Curved Cyber Sunglasses / Visor Band
+  const visorGeo = new THREE.CylinderGeometry(0.23, 0.23, 0.085, 18, 1, false, -0.95, 1.9);
   const visor = new THREE.Mesh(visorGeo, accentMat);
-  visor.position.set(0, 0.24, 0.14);
+  visor.position.set(0, 0.24, 0.02);
   head.add(visor);
-  disposables.push(visorGeo);
 
-  // Hair / Crown / Bun
-  const hairGeo = new THREE.BoxGeometry(0.48, 0.22, 0.46);
-  const hair = new THREE.Mesh(hairGeo, hairMat);
-  hair.position.set(0, 0.44, -0.02);
-  head.add(hair);
-  disposables.push(hairGeo);
+  // Hair Crown + Spikes / Hairpin Crest
+  const hairCapGeo = new THREE.SphereGeometry(0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const hairCap = new THREE.Mesh(hairCapGeo, hairMat);
+  hairCap.position.set(0, 0.24, -0.02);
+  hairCap.rotation.x = -0.22;
+  head.add(hairCap);
 
-  // Fighter-distinct silhouette crown props
-  const spikeGeo = new THREE.ConeGeometry(0.14, 0.36, 6);
-  const spike = new THREE.Mesh(spikeGeo, accentMat);
-  spike.position.set(0, 0.58, 0.04);
-  head.add(spike);
-  disposables.push(spikeGeo);
+  const crestGeo = new THREE.ConeGeometry(0.11, 0.34, 10);
+  const crest = new THREE.Mesh(crestGeo, hairMat);
+  crest.position.set(0, 0.48, -0.02);
+  crest.rotation.x = -0.2;
+  head.add(crest);
 
-  // Arms
+  const crownOrbGeo = new THREE.SphereGeometry(0.09, 12, 12);
+  const crownOrb = new THREE.Mesh(crownOrbGeo, accentMat);
+  crownOrb.position.set(0, 0.45, -0.08);
+  head.add(crownOrb);
+
+  disposables.push(neckGeo, skullGeo, visorGeo, hairCapGeo, crestGeo, crownOrbGeo);
+
+  // Articulated Sculpted Arms & Glowing Arcade Gauntlets
+  const upperArmGeo = new THREE.CapsuleGeometry(0.085, 0.24, 8, 12);
+  const forearmGeo = new THREE.CapsuleGeometry(0.095, 0.22, 8, 12);
+  const fistGeo = new THREE.SphereGeometry(0.15, 14, 12);
+  const cuffGeo = new THREE.TorusGeometry(0.115, 0.028, 8, 16);
+  disposables.push(upperArmGeo, forearmGeo, fistGeo, cuffGeo);
+
   const makeArm = (side: -1 | 1) => {
     const armGroup = new THREE.Group();
-    armGroup.position.set(side * 0.46, 0.58, 0);
-    const upperGeo = new THREE.BoxGeometry(0.22, 0.44, 0.22);
-    const upper = new THREE.Mesh(upperGeo, skinMat);
-    upper.position.y = -0.18;
-    const gloveGeo = new THREE.BoxGeometry(0.28, 0.28, 0.3);
-    const glove = new THREE.Mesh(gloveGeo, auraMat);
-    glove.position.set(0, -0.46, 0.05);
-    armGroup.add(upper, glove);
-    disposables.push(upperGeo, gloveGeo);
+    armGroup.position.set(side * 0.44, 0.55, 0);
+
+    const upper = new THREE.Mesh(upperArmGeo, skinMat);
+    upper.position.y = -0.16;
+
+    const forearm = new THREE.Mesh(forearmGeo, primaryMat);
+    forearm.position.set(0, -0.36, 0.08);
+    forearm.rotation.x = -0.45;
+
+    const cuff = new THREE.Mesh(cuffGeo, accentMat);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.set(0, -0.42, 0.12);
+
+    const glove = new THREE.Mesh(fistGeo, auraMat);
+    glove.scale.set(1.05, 1.05, 1.25);
+    glove.position.set(0, -0.5, 0.16);
+
+    armGroup.add(upper, forearm, cuff, glove);
     torso.add(armGroup);
     return armGroup;
   };
@@ -157,18 +216,31 @@ export function createFighterRig(
   const leftArm = makeArm(-1);
   const rightArm = makeArm(1);
 
-  // Legs
+  // Articulated Sculpted Legs & Heavy Arcade Boots
+  const thighGeo = new THREE.CapsuleGeometry(0.11, 0.3, 8, 12);
+  const shinGeo = new THREE.CapsuleGeometry(0.095, 0.3, 8, 12);
+  const bootGeo = new THREE.CylinderGeometry(0.11, 0.14, 0.2, 14);
+  const toeGeo = new THREE.SphereGeometry(0.13, 12, 10);
+  disposables.push(thighGeo, shinGeo, bootGeo, toeGeo);
+
   const makeLeg = (side: -1 | 1) => {
     const legGroup = new THREE.Group();
-    legGroup.position.set(side * 0.19, 0.82, 0);
-    const thighGeo = new THREE.BoxGeometry(0.24, 0.46, 0.26);
+    legGroup.position.set(side * 0.18, 0.86, 0);
+
     const thigh = new THREE.Mesh(thighGeo, secondaryMat);
     thigh.position.y = -0.22;
-    const bootGeo = new THREE.BoxGeometry(0.27, 0.38, 0.36);
+
+    const shin = new THREE.Mesh(shinGeo, primaryMat);
+    shin.position.set(0, -0.56, 0);
+
     const boot = new THREE.Mesh(bootGeo, primaryMat);
-    boot.position.set(0, -0.62, 0.04);
-    legGroup.add(thigh, boot);
-    disposables.push(thighGeo, bootGeo);
+    boot.position.set(0, -0.76, 0.02);
+
+    const toe = new THREE.Mesh(toeGeo, accentMat);
+    toe.scale.set(0.9, 0.65, 1.35);
+    toe.position.set(0, -0.81, 0.1);
+
+    legGroup.add(thigh, shin, boot, toe);
     bodyPivot.add(legGroup);
     return legGroup;
   };
@@ -176,17 +248,17 @@ export function createFighterRig(
   const leftLeg = makeLeg(-1);
   const rightLeg = makeLeg(1);
 
-  // Translucent Hex Block Shield
-  const shieldGeo = new THREE.CylinderGeometry(0.9, 0.9, 1.5, 6);
+  // Glowing Hexagonal Energy Block Shield
+  const shieldGeo = new THREE.IcosahedronGeometry(0.92, 1);
   const shieldMat = new THREE.MeshBasicMaterial({
     color: '#38bdf8',
     wireframe: true,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.88,
   });
   const blockShield = new THREE.Mesh(shieldGeo, shieldMat);
-  blockShield.position.set(0, 1.15, 0.65);
-  blockShield.rotation.x = Math.PI / 2;
+  blockShield.position.set(0, 1.18, 0.62);
+  blockShield.scale.set(0.9, 1.15, 0.35);
   blockShield.visible = false;
   bodyPivot.add(blockShield);
   disposables.push(shieldGeo, shieldMat);
@@ -205,17 +277,26 @@ export function createFighterRig(
     auraMeshMat.color.set(pal.aura);
 
     if (fighterId === 'makcik-thunder') {
-      bodyPivot.scale.set(1.22, 1.08, 1.2);
-      spike.scale.set(1.3, 0.7, 1.3);
+      bodyPivot.scale.set(1.22, 1.07, 1.18);
+      crest.visible = false;
+      crownOrb.visible = true;
       scarf.visible = true;
+      leftPauldron.scale.set(1.45, 0.95, 1.2);
+      rightPauldron.scale.set(1.45, 0.95, 1.2);
     } else if (fighterId === 'ah-beng') {
-      bodyPivot.scale.set(0.94, 1.0, 0.94);
-      spike.scale.set(1.0, 1.35, 1.0);
+      bodyPivot.scale.set(0.95, 1.0, 0.95);
+      crest.visible = true;
+      crownOrb.visible = false;
       scarf.visible = false;
+      leftPauldron.scale.set(1.05, 0.75, 1.0);
+      rightPauldron.scale.set(1.05, 0.75, 1.0);
     } else {
-      bodyPivot.scale.set(1.02, 1.02, 1.02);
-      spike.scale.set(0.8, 0.4, 0.8);
+      bodyPivot.scale.set(1.03, 1.02, 1.03);
+      crest.visible = false;
+      crownOrb.visible = false;
       scarf.visible = true;
+      leftPauldron.scale.set(1.2, 0.82, 1.05);
+      rightPauldron.scale.set(1.2, 0.82, 1.05);
     }
   }
 
@@ -245,34 +326,33 @@ export function createFighterRig(
       this.setConfig(sim.fighterId, sim.useMirrorPalette);
 
       root.position.set(sim.x, sim.y, 0);
-      // Orient toward opponent (+1 faces +X -> rotation.y = +PI/2)
       bodyPivot.rotation.y = sim.facing === 1 ? Math.PI / 2 : -Math.PI / 2;
 
-      // Reset default pose
       bodyPivot.position.set(0, 0, 0);
       bodyPivot.rotation.x = 0;
       bodyPivot.rotation.z = 0;
       torso.rotation.set(0, 0, 0);
-      torso.position.set(0, 1.0, 0);
+      torso.position.set(0, 1.02, 0);
       head.rotation.set(0, 0, 0);
-      leftArm.rotation.set(-0.4, 0, -0.2);
-      rightArm.rotation.set(-0.85, 0, 0.25);
+      leftArm.rotation.set(-0.35, 0, -0.2);
+      rightArm.rotation.set(-0.85, 0, 0.2);
       leftLeg.rotation.set(0, 0, 0);
       rightLeg.rotation.set(0, 0, 0);
       blockShield.visible = false;
 
-      scarf.rotation.x = 0.25 + Math.sin(time * 7 + sim.slot) * 0.16;
-      auraRing.scale.setScalar(1 + Math.sin(time * 5) * 0.06 + (sim.superMeter >= 100 ? 0.22 : 0));
+      scarf.rotation.x = 0.25 + Math.sin(time * 8 + sim.slot) * 0.2;
+      scarf.rotation.z = Math.cos(time * 5 + sim.slot) * 0.1;
+      innerRing.rotation.z = time * 2.5;
+      auraRing.scale.setScalar(1 + Math.sin(time * 5) * 0.07 + (sim.superMeter >= 100 ? 0.22 : 0));
 
-      // Flash white during active hitstun or super startup
       const hitFlash = sim.state === 'hitstun' && sim.stateFrame % 4 < 2;
       for (const m of flashMaterials) {
         if (hitFlash) {
-          m.emissiveIntensity = 2.6;
+          m.emissiveIntensity = 3.0;
         } else if (m === accentMat || m === auraMat) {
-          m.emissiveIntensity = sim.superMeter >= 100 ? 2.4 : 1.4;
+          m.emissiveIntensity = sim.superMeter >= 100 ? 2.8 : 1.6;
         } else if (m === primaryMat) {
-          m.emissiveIntensity = 0.2;
+          m.emissiveIntensity = 0.22;
         } else {
           m.emissiveIntensity = 0;
         }
@@ -280,32 +360,34 @@ export function createFighterRig(
 
       switch (sim.state) {
         case 'idle': {
-          const bob = Math.sin(time * 5.2 + sim.slot) * 0.04;
-          torso.position.y = 1.0 + bob;
-          leftArm.rotation.set(-1.1, 0.2, -0.25);
-          rightArm.rotation.set(-1.35, -0.2, 0.25);
-          leftLeg.rotation.x = -0.22;
-          rightLeg.rotation.x = 0.25;
+          const bob = Math.sin(time * 5.2 + sim.slot) * 0.045;
+          torso.position.y = 1.02 + bob;
+          torso.rotation.y = 0.22;
+          leftArm.rotation.set(-1.15, 0.25, -0.28);
+          rightArm.rotation.set(-1.35, -0.25, 0.28);
+          leftLeg.rotation.x = -0.24;
+          rightLeg.rotation.x = 0.28;
           break;
         }
         case 'walk': {
-          const s = Math.sin(time * 13);
+          const s = Math.sin(time * 13.5);
           leftLeg.rotation.x = s * 0.65;
           rightLeg.rotation.x = -s * 0.65;
-          leftArm.rotation.x = -1.0 - s * 0.4;
-          rightArm.rotation.x = -1.0 + s * 0.4;
-          torso.position.y = 1.0 + Math.abs(s) * 0.05;
+          leftArm.rotation.x = -1.0 - s * 0.45;
+          rightArm.rotation.x = -1.0 + s * 0.45;
+          torso.position.y = 1.02 + Math.abs(s) * 0.055;
+          torso.rotation.x = 0.1;
           break;
         }
         case 'jump': {
-          leftLeg.rotation.x = -0.7;
-          rightLeg.rotation.x = -0.9;
+          leftLeg.rotation.x = -0.75;
+          rightLeg.rotation.x = -0.95;
           leftArm.rotation.set(-2.2, 0, -0.4);
           rightArm.rotation.set(-2.0, 0, 0.4);
           break;
         }
         case 'crouch': {
-          bodyPivot.position.y = -0.35;
+          bodyPivot.position.y = -0.34;
           torso.rotation.x = 0.35;
           leftLeg.rotation.x = -0.85;
           rightLeg.rotation.x = -0.85;
@@ -315,6 +397,7 @@ export function createFighterRig(
         }
         case 'block': {
           blockShield.visible = true;
+          blockShield.rotation.y = time * 3;
           torso.rotation.x = -0.1;
           leftArm.rotation.set(-1.55, 0.65, -0.1);
           rightArm.rotation.set(-1.55, -0.65, 0.1);
@@ -332,8 +415,8 @@ export function createFighterRig(
             rightArm.rotation.set(-1.58 * p, 0, 0.1);
             leftArm.rotation.set(-0.9, 0.2, -0.3);
           } else if (move.slot === 'heavy') {
-            torso.rotation.x = -0.25 * p;
-            rightLeg.rotation.x = -1.55 * p;
+            torso.rotation.x = -0.28 * p;
+            rightLeg.rotation.x = -1.58 * p;
             leftLeg.rotation.x = 0.25;
             leftArm.rotation.set(-1.1, 0, -0.7);
           } else if (move.slot === 'special1') {
@@ -342,25 +425,23 @@ export function createFighterRig(
               leftArm.rotation.set(-1.55 * p, 0.15, 0);
               rightArm.rotation.set(-1.55 * p, -0.15, 0);
             } else {
-              torso.rotation.x = 0.42 * p;
+              torso.rotation.x = 0.45 * p;
               rightArm.rotation.set(-1.8 * p, 0, 0);
               leftArm.rotation.set(-1.8 * p, 0, 0);
             }
           } else if (move.slot === 'special2') {
             if (move.isDash) {
-              // Cyclone / Lariat 360 spin
-              bodyPivot.rotation.y += sim.stateFrame * 0.65;
+              bodyPivot.rotation.y += sim.stateFrame * 0.68;
               rightLeg.rotation.x = -1.45;
               leftArm.rotation.z = -1.35;
               rightArm.rotation.z = 1.35;
             } else {
-              // Rising Dragon Uppercut
               torso.rotation.x = -0.2;
               rightArm.rotation.set(-2.95 * p, 0, 0.1);
               leftLeg.rotation.x = -0.8;
             }
           } else if (move.slot === 'super') {
-            bodyPivot.rotation.y += sim.stateFrame * 0.8;
+            bodyPivot.rotation.y += sim.stateFrame * 0.85;
             torso.rotation.x = 0.35;
             leftArm.rotation.set(-2.2, 0, -0.8);
             rightArm.rotation.set(-2.2, 0, 0.8);
@@ -368,15 +449,15 @@ export function createFighterRig(
           break;
         }
         case 'hitstun': {
-          torso.rotation.x = -0.55;
+          torso.rotation.x = -0.58;
           head.rotation.x = -0.45;
           leftArm.rotation.set(-0.5, 0, -0.8);
           rightArm.rotation.set(-0.5, 0, 0.8);
           break;
         }
         case 'taunt': {
-          const wave = Math.sin(time * 16) * 0.25;
-          torso.rotation.y = 0.35;
+          const wave = Math.sin(time * 16) * 0.28;
+          torso.rotation.y = 0.4;
           rightArm.rotation.set(-2.35 + wave, 0, 0.35);
           leftArm.rotation.set(-0.8, 0.4, -0.2);
           break;
@@ -389,7 +470,7 @@ export function createFighterRig(
           break;
         }
         case 'victory': {
-          torso.position.y = 1.0 + Math.abs(Math.sin(time * 4)) * 0.08;
+          torso.position.y = 1.02 + Math.abs(Math.sin(time * 4)) * 0.08;
           rightArm.rotation.set(-2.85, 0, 0.2);
           leftArm.rotation.set(-0.6, 0.3, -0.4);
           break;

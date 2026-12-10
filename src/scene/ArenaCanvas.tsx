@@ -156,23 +156,24 @@ export default function ArenaCanvas({
           (snap.phase === 'round_over' || snap.phase === 'match_over' ? 0.8 : 0);
         stage.update(timeSec, hype);
 
-        // Dynamic Street-Fighter camera framing
+        // Dynamic Street-Fighter 3D perspective camera framing
         const midX = (f1.x + f2.x) * 0.5;
         const dist = Math.abs(f1.x - f2.x);
         const targetZ =
           snap.phase === 'round_over' || snap.phase === 'match_over'
-            ? 6.4
-            : Math.min(11.4, Math.max(7.6, 6.9 + dist * 0.42));
-        const targetY = snap.phase === 'round_over' ? 1.85 : 2.3;
+            ? 5.9
+            : Math.min(10.8, Math.max(7.2, 6.5 + dist * 0.4));
+        const targetY = snap.phase === 'round_over' ? 1.65 : 1.95;
 
         shakeIntensity = Math.max(0, shakeIntensity - dt * 1.4);
         const sx = (Math.random() - 0.5) * shakeIntensity;
         const sy = (Math.random() - 0.5) * shakeIntensity;
 
-        camera.position.x += (midX * 0.72 - camera.position.x) * 0.12 + sx;
+        const targetCamX = midX * 0.65 + Math.sin(timeSec * 0.45) * 0.25;
+        camera.position.x += (targetCamX - camera.position.x) * 0.12 + sx;
         camera.position.y += (targetY - camera.position.y) * 0.12 + sy;
         camera.position.z += (targetZ - camera.position.z) * 0.1;
-        camera.lookAt(midX * 0.85, 1.35, 0);
+        camera.lookAt(midX * 0.9, 1.38, 0);
 
         if (onAnchorsRef.current) {
           vecProj1.set(f1.x, f1.y + 2.25, 0).project(camera);

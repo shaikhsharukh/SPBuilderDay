@@ -141,13 +141,13 @@ export default function DemoAttractArena({
           <div
             key={b.id}
             style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-            className="animate-bubble-pop pointer-events-none fixed z-20 w-52 -translate-x-1/2 -translate-y-full rounded-2xl border-2 border-amber-300 bg-white px-3 py-2 text-slate-950 shadow-xl"
+            className="animate-bubble-pop pointer-events-none fixed z-20 w-56 -translate-x-1/2 -translate-y-full -skew-x-6 rounded-xl border-2 border-amber-300 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 px-3.5 py-2 text-white shadow-[0_8px_28px_rgba(244,63,94,0.6)]"
           >
-            <p className="text-[10px] font-black tracking-wider text-rose-600 uppercase">
-              {b.speaker} (DEMO)
+            <p className="skew-x-6 text-[10px] font-black tracking-widest text-amber-300 uppercase">
+              {b.speaker}
             </p>
-            <p className="font-arcade text-xs leading-snug text-slate-950">“{b.text}”</p>
-            <div className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-amber-300 bg-white" />
+            <p className="font-arcade skew-x-6 text-xs leading-snug text-white">“{b.text}”</p>
+            <div className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-amber-300 bg-slate-900" />
           </div>
         );
       })}

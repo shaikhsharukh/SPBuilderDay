@@ -91,41 +91,49 @@ function HealthBar({
         </div>
       </div>
 
-      {/* Health Track */}
-      <div className="relative h-6 w-full overflow-hidden rounded-lg border-2 border-slate-300/70 bg-slate-950/90 shadow-lg">
+      {/* Slanted SF-Style Health Track */}
+      <div
+        className={`relative h-7 w-full overflow-hidden border-2 border-white/80 bg-slate-950/90 shadow-[0_0_20px_rgba(6,182,212,0.35)] ${
+          alignRight ? 'skew-x-12' : '-skew-x-12'
+        }`}
+      >
         <div
           className={`h-full transition-all duration-150 ${
             lowHp
-              ? 'bg-gradient-to-r from-rose-600 to-red-400'
+              ? 'bg-gradient-to-r from-rose-600 via-red-500 to-orange-400'
               : alignRight
-                ? 'ml-auto bg-gradient-to-l from-emerald-400 via-cyan-400 to-sky-500'
+                ? 'ml-auto bg-gradient-to-l from-emerald-300 via-cyan-400 to-blue-500'
                 : 'bg-gradient-to-r from-amber-400 via-yellow-300 to-lime-400'
           }`}
           style={{ width: `${pct}%` }}
         />
         <span
-          className={`absolute inset-y-0 flex items-center px-2.5 font-mono text-[11px] font-black text-slate-950 ${
-            alignRight ? 'right-0' : 'left-0'
+          className={`absolute inset-y-0 flex items-center px-3 font-mono text-xs font-black text-slate-950 drop-shadow ${
+            alignRight ? 'right-0 -skew-x-12' : 'left-0 skew-x-12'
           }`}
         >
           {Math.ceil(health)} HP
         </span>
       </div>
 
-      {/* Super Meter */}
+      {/* Angled Super Meter */}
       <div className="mt-1.5 flex w-4/5 items-center gap-2">
-        <div className="relative h-2.5 flex-1 overflow-hidden rounded-full border border-fuchsia-400/50 bg-slate-950">
+        <div
+          className={`relative h-3 flex-1 overflow-hidden border border-fuchsia-400/70 bg-slate-950/90 ${
+            alignRight ? 'skew-x-12' : '-skew-x-12'
+          }`}
+        >
           <div
             className={`h-full transition-all duration-100 ${
               superPct >= 100
                 ? 'animate-pulse bg-gradient-to-r from-amber-300 via-rose-500 to-fuchsia-400'
-                : 'bg-gradient-to-r from-cyan-500 to-fuchsia-500'
+                : 'bg-gradient-to-r from-cyan-400 to-fuchsia-500'
             }`}
             style={{ width: `${superPct}%` }}
           />
         </div>
         <span
-          className={`rounded bg-slate-950/75 px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
+          className={`rounded bg-slate-950/80 px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
             superPct >= 100 ? 'animate-pulse text-amber-300' : 'text-fuchsia-300'
           }`}
         >
@@ -196,15 +204,15 @@ export default function ArcadeHud({
       <div
         key={roast.id}
         style={{ left: `${anchor.xPercent}%`, top: `${anchor.yPercent}%` }}
-        className="animate-bubble-pop pointer-events-none fixed z-30 w-56 -translate-x-1/2 -translate-y-full rounded-2xl border-2 border-amber-300 bg-white px-3.5 py-2.5 text-slate-950 shadow-[0_6px_25px_rgba(251,191,36,0.55)]"
+        className="animate-bubble-pop pointer-events-none fixed z-30 w-60 -translate-x-1/2 -translate-y-full -skew-x-6 rounded-xl border-2 border-amber-300 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 px-4 py-2.5 text-white shadow-[0_8px_30px_rgba(244,63,94,0.65)]"
       >
-        <p className="text-[10px] font-extrabold tracking-wider text-rose-600 uppercase">
-          {roast.senderHandle}
+        <p className="skew-x-6 text-[10px] font-black tracking-widest text-amber-300 uppercase">
+          {roast.senderHandle} ROASTS
         </p>
-        <p className="font-arcade text-sm leading-snug text-slate-950">
+        <p className="font-arcade skew-x-6 text-sm leading-snug text-white drop-shadow">
           “{roast.text}”
         </p>
-        <div className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-amber-300 bg-white" />
+        <div className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-amber-300 bg-slate-900" />
       </div>
     );
   };

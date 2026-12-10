@@ -80,7 +80,7 @@ export default function LobbyScreen({
       {/* Live 3D Attract-Mode Demo Fight Backdrop */}
       <div className="pointer-events-none fixed inset-0 z-0">
         <DemoAttractArena />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#070517]/70 via-[#070517]/55 to-[#070517]/85 backdrop-blur-[1px]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#070517]/50 via-[#070517]/35 to-[#070517]/75" />
       </div>
       <div className="arcade-scanlines pointer-events-none fixed inset-0 z-0" />
 
@@ -324,14 +324,14 @@ export default function LobbyScreen({
             </div>
 
             {/* Sample Singlish Roasts */}
-            <div className="rounded-xl border border-amber-400/30 bg-amber-950/25 p-4">
+            <div className="rounded-xl border border-amber-400/35 bg-gradient-to-r from-amber-950/35 to-rose-950/25 p-4">
               <div className="mb-2 text-xs font-bold tracking-wider text-amber-300 uppercase">
-                Live Singlish Roast Arsenal ({SINGLISH_ROASTS.length} Lines + Voice)
+                Live Singlish Roast Arsenal ({SINGLISH_ROASTS.length} Burns + Arcade Stings)
               </div>
-              <div className="space-y-1.5 text-xs text-slate-200">
-                <p>“Wah lau eh, your block button spoil ah?”</p>
-                <p>“Confirm plus chop you kena KO!”</p>
-                <p>“Kena whack until blur sotong!”</p>
+              <div className="space-y-1.5 text-xs font-semibold text-slate-100">
+                <p>“Walao eh! Block button spoil or forgot pay bill?!”</p>
+                <p>“Abuden?! Stand there wait for GrabFood ah?!”</p>
+                <p>“Tapaoed! Go eat chicken rice cool down!”</p>
               </div>
             </div>
           </div>
