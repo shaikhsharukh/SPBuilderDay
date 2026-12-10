@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {
+  Eye,
   Flame,
   Gamepad2,
   Monitor,
@@ -11,6 +12,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import DemoAttractArena from '@/components/DemoAttractArena';
 import { FIGHTER_LIST } from '@/game/fighters';
 import { SINGLISH_ROASTS } from '@/game/roasts';
 import { normalizeRoomCode } from '@/net/realtimeRoom';
@@ -42,6 +44,7 @@ export default function LobbyScreen({
 }: LobbyScreenProps) {
   const [joinCode, setJoinCode] = useState('');
   const [isTouchOrNarrow, setIsTouchOrNarrow] = useState(false);
+  const [demoPreviewOnly, setDemoPreviewOnly] = useState(false);
 
   useEffect(() => {
     const checkViewport = () => {
@@ -51,24 +54,56 @@ export default function LobbyScreen({
       setIsTouchOrNarrow(window.innerWidth < 900 || coarse);
     };
     checkViewport();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('demo') === '1') {
+        setDemoPreviewOnly(true);
+      }
+    }
     window.addEventListener('resize', checkViewport);
     return () => window.removeEventListener('resize', checkViewport);
   }, []);
 
+  if (demoPreviewOnly) {
+    return (
+      <div className="relative h-screen w-screen overflow-hidden bg-[#070517]">
+        <DemoAttractArena
+          showFullscreenOverlay
+          onExitFullscreenPreview={() => setDemoPreviewOnly(false)}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="relative min-h-screen overflow-y-auto bg-[radial-gradient(ellipse_at_top,_#1e1b4b_0%,_#070517_65%)] px-4 py-8 text-slate-100">
+    <div className="relative min-h-screen overflow-y-auto px-4 py-8 text-slate-100">
+      {/* Live 3D Attract-Mode Demo Fight Backdrop */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <DemoAttractArena />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#070517]/70 via-[#070517]/55 to-[#070517]/85 backdrop-blur-[1px]" />
+      </div>
       <div className="arcade-scanlines pointer-events-none fixed inset-0 z-0" />
 
       <div className="relative z-10 mx-auto max-w-6xl space-y-8">
         {/* Top Badge Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-950/60 px-3.5 py-1 text-xs font-bold tracking-wider text-cyan-300 uppercase">
+          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/40 bg-cyan-950/75 px-3.5 py-1 text-xs font-bold tracking-wider text-cyan-300 uppercase backdrop-blur">
             <Zap className="h-3.5 w-3.5 text-amber-400" />
             1v1 Online 3D Fighter • Three.js WebGPU + Supabase Realtime
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-950/60 px-3.5 py-1 text-xs font-bold tracking-wider text-rose-300 uppercase">
-            <Flame className="h-3.5 w-3.5 text-amber-400" />
-            Builder Day Singapore Edition
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDemoPreviewOnly(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-500/20 px-3.5 py-1 text-xs font-bold tracking-wider text-amber-300 uppercase transition hover:bg-amber-500/35"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Watch 3D Fight Demo
+            </button>
+            <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-950/75 px-3.5 py-1 text-xs font-bold tracking-wider text-rose-300 uppercase backdrop-blur">
+              <Flame className="h-3.5 w-3.5 text-amber-400" />
+              Builder Day Singapore
+            </div>
           </div>
         </div>
 
