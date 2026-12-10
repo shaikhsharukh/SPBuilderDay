@@ -1,7 +1,7 @@
 'use client';
 
 import { Flame, RefreshCw, RotateCcw, Trophy } from 'lucide-react';
-import { FIGHTERS } from '@/game/fighters';
+import { FIGHTERS, getFighterPortrait } from '@/game/fighters';
 import type { MatchSnapshot, PlayerSlot, RoomParticipant } from '@/game/types';
 
 interface PostMatchModalProps {
@@ -46,9 +46,17 @@ export default function PostMatchModal({
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
       <div className="w-full max-w-xl rounded-2xl border-2 border-amber-400 bg-[#0b0924]/95 p-6 text-center shadow-[0_0_60px_rgba(251,191,36,0.35)]">
-        <div className="mx-auto mb-3 inline-flex rounded-full border border-amber-300/60 bg-amber-400/20 p-3 text-amber-300">
-          <Trophy className="h-8 w-8" />
-        </div>
+        {winnerSlot !== 'draw' && winnerSlot !== null ? (
+          <img
+            src={getFighterPortrait(winnerSlot === 1 ? f1.fighterId : f2.fighterId)}
+            alt={winnerFighterName}
+            className="mx-auto mb-3 h-24 w-24 rounded-2xl border-2 border-amber-300 object-cover shadow-[0_0_25px_rgba(251,191,36,0.55)]"
+          />
+        ) : (
+          <div className="mx-auto mb-3 inline-flex rounded-full border border-amber-300/60 bg-amber-400/20 p-3 text-amber-300">
+            <Trophy className="h-8 w-8" />
+          </div>
+        )}
 
         <p className="text-xs font-bold tracking-[0.25em] text-cyan-300 uppercase">
           {snapshot.resultType === 'forfeit'

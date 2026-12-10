@@ -150,7 +150,7 @@ export default function HomePage() {
   }, []);
 
   const handleIncomingRoast = useCallback((roast: RoastEvent) => {
-    arcadeAudio.speakSinglish(roast.text, roast.fighterId);
+    arcadeAudio.speakSinglish(roast.text, roast.fighterId, roast.roastId);
     setActiveRoasts((prev) => ({ ...prev, [roast.senderSlot]: roast }));
     if (lifecycleRef.current === 'in_match' && (mySlotRef.current === 1 || isWarmupRef.current)) {
       const ev = engineRef.current.triggerTaunt(roast.senderSlot);
@@ -693,7 +693,7 @@ export default function HomePage() {
           void roomClientRef.current?.updateFighterSelection(selectedFighter, next);
         }}
         onEnterWarmup={() => startLiveMatch(selectedFighter, 'makcik-thunder', true)}
-        onPreviewRoast={(txt, fid) => arcadeAudio.speakSinglish(txt, fid)}
+        onPreviewRoast={(txt, fid, rid) => arcadeAudio.speakSinglish(txt, fid, rid)}
         onLeaveRoom={() => void leaveRoom()}
       />
     );

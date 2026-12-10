@@ -7,7 +7,7 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react';
-import { FIGHTERS } from '@/game/fighters';
+import { FIGHTERS, getFighterPortrait } from '@/game/fighters';
 import { FPS } from '@/game/combatEngine';
 import type { MatchSnapshot, PlayerSlot, RoastEvent } from '@/game/types';
 import type { ScreenBubbleAnchor } from '@/scene/ArenaCanvas';
@@ -267,8 +267,16 @@ export default function ArcadeHud({
           </div>
         </div>
 
-        {/* Main Arcade Health Bars & Center Clock */}
-        <div className="flex items-start gap-3 sm:gap-5">
+        {/* Main Arcade Health Bars, Anime Portraits & Center Clock */}
+        <div className="flex items-start gap-2.5 sm:gap-4">
+          <div className="hidden shrink-0 -skew-x-6 overflow-hidden rounded-xl border-2 border-amber-400 bg-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.45)] sm:block">
+            <img
+              src={getFighterPortrait(f1.fighterId)}
+              alt={f1Profile.name}
+              className="h-14 w-14 skew-x-6 scale-110 object-cover"
+            />
+          </div>
+
           <HealthBar
             health={f1.health}
             maxHealth={f1.maxHealth}
@@ -305,6 +313,14 @@ export default function ArcadeHud({
             alignRight
             isMe={mySlot === 2}
           />
+
+          <div className="hidden shrink-0 skew-x-6 overflow-hidden rounded-xl border-2 border-cyan-400 bg-slate-950 shadow-[0_0_16px_rgba(34,211,238,0.45)] sm:block">
+            <img
+              src={getFighterPortrait(f2.fighterId)}
+              alt={f2Profile.name}
+              className="h-14 w-14 -skew-x-6 scale-110 object-cover"
+            />
+          </div>
         </div>
 
         {/* Live Combo Badges */}
@@ -329,6 +345,44 @@ export default function ArcadeHud({
       {/* Comic Singlish Roast Bubbles */}
       {renderSpeechBubble(1)}
       {renderSpeechBubble(2)}
+
+      {/* Street Fighter Alpha Style VS Face-Off Intro Splash */}
+      {snapshot.phase === 'intro' && !snapshot.isWarmup && (
+        <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center bg-slate-950/45 px-4">
+          <div className="flex w-full max-w-3xl items-center justify-between gap-4">
+            <div className="-skew-x-6 overflow-hidden rounded-2xl border-4 border-amber-400 bg-slate-950 shadow-[0_0_40px_rgba(251,191,36,0.6)]">
+              <img
+                src={getFighterPortrait(f1.fighterId)}
+                alt={f1Profile.name}
+                className="h-36 w-36 skew-x-6 scale-110 object-cover sm:h-44 sm:w-44"
+              />
+              <div className="bg-amber-400 px-3 py-1 font-arcade text-sm text-slate-950">
+                {f1Profile.name}
+              </div>
+            </div>
+
+            <div className="animate-arcade-pulse text-center">
+              <div className="font-arcade bg-gradient-to-b from-amber-300 via-rose-500 to-fuchsia-500 bg-clip-text text-6xl text-transparent drop-shadow-[0_4px_20px_rgba(244,63,94,0.85)] sm:text-7xl">
+                VS
+              </div>
+              <div className="mt-1 rounded-lg bg-slate-950/90 px-3 py-1 font-arcade text-xs tracking-widest text-cyan-300 uppercase">
+                ROUND {snapshot.roundNumber}
+              </div>
+            </div>
+
+            <div className="skew-x-6 overflow-hidden rounded-2xl border-4 border-cyan-400 bg-slate-950 shadow-[0_0_40px_rgba(34,211,238,0.6)]">
+              <img
+                src={getFighterPortrait(f2.fighterId)}
+                alt={f2Profile.name}
+                className="h-36 w-36 -skew-x-6 scale-110 object-cover sm:h-44 sm:w-44"
+              />
+              <div className="bg-cyan-400 px-3 py-1 text-right font-arcade text-sm text-slate-950">
+                {f2Profile.name}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Central Dramatic Round / KO / Callout Banner */}
       {bannerText && (

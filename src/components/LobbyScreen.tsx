@@ -13,7 +13,7 @@ import {
   Zap,
 } from 'lucide-react';
 import DemoAttractArena from '@/components/DemoAttractArena';
-import { FIGHTER_LIST } from '@/game/fighters';
+import { FIGHTER_LIST, getFighterPortrait } from '@/game/fighters';
 import { SINGLISH_ROASTS } from '@/game/roasts';
 import { normalizeRoomCode } from '@/net/realtimeRoom';
 
@@ -301,19 +301,20 @@ export default function LobbyScreen({
                 {FIGHTER_LIST.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/85 px-3 py-2"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-3 w-3 rounded-full"
-                          style={{ backgroundColor: f.primaryPalette.primary }}
-                        />
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={getFighterPortrait(f.id)}
+                        alt={f.name}
+                        className="h-11 w-11 shrink-0 rounded-lg border border-amber-400/50 object-cover"
+                      />
+                      <div>
                         <span className="font-arcade text-sm text-white">{f.name}</span>
+                        <p className="text-xs text-slate-400">
+                          {f.archetype} • {f.district}
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-400">
-                        {f.archetype} • {f.district}
-                      </p>
                     </div>
                     <span className="rounded-md bg-slate-800 px-2 py-1 font-mono text-[11px] font-bold text-amber-300">
                       {f.moves.find((m) => m.slot === 'super')?.name}

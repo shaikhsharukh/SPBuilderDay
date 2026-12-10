@@ -481,3 +481,8 @@ export function getMoveById(fighterId: FighterId, moveId: string | null): Combat
   if (!moveId) return undefined;
   return FIGHTERS[fighterId].moves.find((m) => m.id === moveId);
 }
+
+export function getFighterPortrait(fighterId: FighterId): string {
+  if (fighterId === 'makcik-thunder') return '/images/fighters/makcik-thunder.svg';
+  return `/images/fighters/${fighterId}.jpg`;
+}

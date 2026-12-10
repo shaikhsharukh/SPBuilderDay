@@ -8,7 +8,7 @@ import {
   computeDemoAiInputs,
   pickDemoRoast,
 } from '@/game/demoAttract';
-import { FIGHTERS } from '@/game/fighters';
+import { FIGHTERS, getFighterPortrait } from '@/game/fighters';
 import type { CombatEvent, MatchSnapshot, PlayerSlot } from '@/game/types';
 import type { ScreenBubbleAnchor } from '@/scene/ArenaCanvas';
 
@@ -177,13 +177,21 @@ export default function DemoAttractArena({
             )}
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="-skew-x-6 overflow-hidden rounded-lg border-2 border-amber-400 bg-slate-950">
+              <img
+                src={getFighterPortrait(f1.fighterId)}
+                alt={p1Profile.name}
+                className="h-12 w-12 skew-x-6 scale-110 object-cover"
+              />
+            </div>
+
             <div className="flex-1">
               <div className="mb-1 flex justify-between text-xs font-bold">
                 <span className="font-arcade text-amber-300">{p1Profile.name}</span>
                 <span className="font-mono text-white">{Math.ceil(f1.health)} HP</span>
               </div>
-              <div className="h-4 overflow-hidden rounded-md border border-slate-300/60 bg-slate-950">
+              <div className="h-5 -skew-x-12 overflow-hidden border-2 border-white/75 bg-slate-950">
                 <div
                   className="h-full bg-gradient-to-r from-amber-400 to-lime-400 transition-all duration-100"
                   style={{ width: `${p1Pct}%` }}
@@ -191,7 +199,7 @@ export default function DemoAttractArena({
               </div>
             </div>
 
-            <div className="rounded-lg border border-amber-400/60 bg-slate-950/90 px-3 py-1 font-arcade text-xl text-white">
+            <div className="rounded-lg border-2 border-amber-400/70 bg-slate-950/90 px-3 py-1 font-arcade text-xl text-white">
               {Math.ceil(hudSnap.roundTimerFrames / FPS)}
             </div>
 
@@ -200,12 +208,20 @@ export default function DemoAttractArena({
                 <span className="font-mono text-white">{Math.ceil(f2.health)} HP</span>
                 <span className="font-arcade text-cyan-300">{p2Profile.name}</span>
               </div>
-              <div className="h-4 overflow-hidden rounded-md border border-slate-300/60 bg-slate-950">
+              <div className="h-5 skew-x-12 overflow-hidden border-2 border-white/75 bg-slate-950">
                 <div
                   className="ml-auto h-full bg-gradient-to-l from-cyan-400 to-sky-500 transition-all duration-100"
                   style={{ width: `${p2Pct}%` }}
                 />
               </div>
+            </div>
+
+            <div className="skew-x-6 overflow-hidden rounded-lg border-2 border-cyan-400 bg-slate-950">
+              <img
+                src={getFighterPortrait(f2.fighterId)}
+                alt={p2Profile.name}
+                className="h-12 w-12 -skew-x-6 scale-110 object-cover"
+              />
             </div>
           </div>
         </div>

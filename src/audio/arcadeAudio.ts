@@ -3,6 +3,8 @@ import type { CombatEvent, FighterId } from '@/game/types';
 class ArcadeAudioEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private audioCache = new Map<string, HTMLAudioElement>();
+  private currentVoice: HTMLAudioElement | null = null;
 
   isMuted(): boolean {
     return this.muted;
@@ -10,6 +12,10 @@ class ArcadeAudioEngine {
 
   setMuted(value: boolean): void {
     this.muted = value;
+    if (value && this.currentVoice) {
+      this.currentVoice.pause();
+      this.currentVoice.currentTime = 0;
+    }
   }
 
   private ensureContext(): AudioContext | null {
@@ -29,6 +35,28 @@ class ArcadeAudioEngine {
 
   unlock(): void {
     void this.ensureContext();
+  }
+
+  private playClip(clipPath: string, volume = 0.95): void {
+    if (this.muted || typeof window === 'undefined') return;
+    try {
+      let audio = this.audioCache.get(clipPath);
+      if (!audio) {
+        audio = new Audio(clipPath);
+        audio.preload = 'auto';
+        this.audioCache.set(clipPath, audio);
+      }
+      if (this.currentVoice && this.currentVoice !== audio) {
+        this.currentVoice.pause();
+        this.currentVoice.currentTime = 0;
+      }
+      audio.currentTime = 0;
+      audio.volume = volume;
+      this.currentVoice = audio;
+      void audio.play().catch(() => {});
+    } catch {
+      // Ignore browser autoplay blocks before user gesture
+    }
   }
 
   private tone(
@@ -81,29 +109,30 @@ class ArcadeAudioEngine {
   playKO(): void {
     this.tone(160, 28, 0.65, 'sawtooth', 0.28);
     this.tone(360, 55, 0.45, 'square', 0.16);
+    this.playClip('/audio/roasts/announcer-ko.mp3', 1.0);
   }
 
-  playRoundBell(): void {
-    this.tone(880, 880, 0.18, 'sine', 0.16);
-    this.tone(1174, 1174, 0.26, 'sine', 0.18, 0.11);
-  }
-
-  /**
-   * Expressive arcade soundboard stings (zero robotic TTS!) tuned per fighter personality.
-   */
-  playRoastCue(fighterId: FighterId): void {
-    if (fighterId === 'ah-beng') {
-      // Cheeky fast arcade airhorn / rave chirp
-      this.tone(587, 784, 0.08, 'sawtooth', 0.12, 0);
-      this.tone(784, 1174, 0.12, 'triangle', 0.14, 0.07);
-    } else if (fighterId === 'makcik-thunder') {
-      // Heavy dramatic brass-like slap sting
-      this.tone(260, 390, 0.09, 'sawtooth', 0.15, 0);
-      this.tone(390, 520, 0.14, 'square', 0.12, 0.08);
+  playRoundBell(roundNumber = 1, isFightCall = false): void {
+    this.tone(880, 880, 0.16, 'sine', 0.14);
+    this.tone(1174, 1174, 0.22, 'sine', 0.15, 0.1);
+    if (isFightCall) {
+      this.playClip('/audio/roasts/announcer-fight.mp3', 0.95);
     } else {
-      // Classic Neo-Geo hype chime
-      this.tone(440, 659, 0.08, 'triangle', 0.14, 0);
-      this.tone(659, 988, 0.13, 'triangle', 0.14, 0.07);
+      const r = Math.min(3, Math.max(1, roundNumber));
+      this.playClip(`/audio/roasts/announcer-round${r}.mp3`, 0.95);
+    }
+  }
+
+  playRoastCue(fighterId: FighterId, roastId?: string): void {
+    if (fighterId === 'ah-beng') {
+      this.tone(587, 880, 0.07, 'triangle', 0.09, 0);
+    } else if (fighterId === 'makcik-thunder') {
+      this.tone(320, 520, 0.08, 'triangle', 0.1, 0);
+    } else {
+      this.tone(440, 659, 0.07, 'triangle', 0.09, 0);
+    }
+    if (roastId) {
+      this.playClip(`/audio/roasts/${roastId}.mp3`, 1.0);
     }
   }
 
@@ -124,19 +153,30 @@ class ArcadeAudioEngine {
         this.playSuper();
         break;
       case 'ko':
-      case 'double_ko':
         this.playKO();
         break;
+      case 'double_ko':
+        this.tone(160, 28, 0.65, 'sawtooth', 0.28);
+        this.playClip('/audio/roasts/announcer-doubleko.mp3', 1.0);
+        break;
+      case 'time_over':
+        this.playClip('/audio/roasts/announcer-timeover.mp3', 1.0);
+        break;
       case 'round_start':
-        this.playRoundBell();
+        if (ev.callout === 'FIGHT!') {
+          this.playRoundBell(1, true);
+        } else {
+          const match = ev.callout?.match(/\d+/);
+          this.playRoundBell(match ? Number(match[0]) : 1, false);
+        }
         break;
       default:
         break;
     }
   }
 
-  speakSinglish(_text: string, fighterId: FighterId): void {
-    this.playRoastCue(fighterId);
+  speakSinglish(_text: string, fighterId: FighterId, roastId?: string): void {
+    this.playRoastCue(fighterId, roastId);
   }
 }
 

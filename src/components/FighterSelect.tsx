@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { Check, Copy, Dumbbell, Flame, LogOut, Swords, Users } from 'lucide-react';
-import { FIGHTERS, FIGHTER_LIST } from '@/game/fighters';
+import { FIGHTERS, FIGHTER_LIST, getFighterPortrait } from '@/game/fighters';
 import { getSignatureRoastsForFighter } from '@/game/roasts';
 import type { FighterId, PlayerSlot, RoomParticipant } from '@/game/types';
 
@@ -22,7 +22,7 @@ interface FighterSelectProps {
   onSelectFighter: (id: FighterId) => void;
   onToggleReady: () => void;
   onEnterWarmup: () => void;
-  onPreviewRoast: (text: string, fighterId: FighterId) => void;
+  onPreviewRoast: (text: string, fighterId: FighterId, roastId?: string) => void;
   onLeaveRoom: () => void;
 }
 
@@ -160,7 +160,7 @@ export default function FighterSelect({
           {/* Left: 3D Fighter Model & Stats */}
           <div className="flex flex-col justify-between rounded-2xl border border-cyan-400/35 bg-slate-950/85 p-5 lg:col-span-5">
             <div>
-              <div className="flex items-start justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
                   <span className="rounded bg-amber-400/20 px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-amber-300 uppercase">
                     {profile.archetype} • {profile.district}
@@ -170,6 +170,11 @@ export default function FighterSelect({
                   </h2>
                   <p className="text-xs text-slate-400">{profile.bio}</p>
                 </div>
+                <img
+                  src={getFighterPortrait(selectedFighter)}
+                  alt={profile.name}
+                  className="h-16 w-16 shrink-0 rounded-xl border-2 border-amber-400/70 object-cover shadow-lg"
+                />
               </div>
 
               <div className="my-3 h-64 w-full overflow-hidden rounded-xl border border-slate-800 bg-[radial-gradient(circle_at_center,_#1e1b4b_0%,_#070517_80%)]">
@@ -211,14 +216,19 @@ export default function FighterSelect({
                         : 'border-slate-800 bg-slate-900/90 hover:border-slate-600'
                     } disabled:opacity-60`}
                   >
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: f.primaryPalette.primary }}
+                    <div className="flex items-center gap-2">
+                      <img
+                        src={getFighterPortrait(f.id)}
+                        alt={f.name}
+                        className="h-8 w-8 shrink-0 rounded-md border border-slate-600 object-cover"
                       />
-                      <span className="font-arcade text-xs text-white">{f.name}</span>
+                      <div>
+                        <span className="block font-arcade text-xs leading-tight text-white">
+                          {f.name}
+                        </span>
+                        <span className="text-[10px] text-slate-400">{f.archetype}</span>
+                      </div>
                     </div>
-                    <p className="mt-0.5 text-[10px] text-slate-400">{f.archetype}</p>
                   </button>
                 );
               })}
@@ -275,7 +285,7 @@ export default function FighterSelect({
                     <button
                       key={r.id}
                       type="button"
-                      onClick={() => onPreviewRoast(r.text, selectedFighter)}
+                      onClick={() => onPreviewRoast(r.text, selectedFighter, r.id)}
                       className="rounded-xl border border-amber-400/30 bg-amber-950/30 px-3 py-2 text-left text-xs transition hover:border-amber-300"
                     >
                       <span className="font-bold text-white">“{r.text}”</span>
